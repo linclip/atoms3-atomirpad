@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Atomirpad 設定</title><style>
+  body { font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+         margin: 24px; color: #222; background: #fafafa; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: #666; font-size: 13px; margin-bottom: 16px; }
+  button { padding: 6px 14px; border: 1px solid #888; background: #fff; border-radius: 6px;
+           cursor: pointer; font-size: 14px; }
+  button:hover { background: #eee; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: #444; color: #fff; border-color: #444; }
+  button.primary:hover { background: #555; }
+  .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .status { font-size: 13px; color: #555; }
+  .tabs { display: flex; gap: 4px; padding: 0 6px; }
+  #layerTabs { margin: 16px 0 12px; border-bottom: 1px solid #bbb; }
+  #layerTabsBottom { margin: 2px 0 14px; border-top: 1px solid #bbb; }
+  .tabs button { border: 1px solid #bbb; background: #e9e9e9; color: #555;
+                 padding: 7px 20px; font-size: 14px; }
+  .tabs button:hover { background: #f4f4f4; }
+  #layerTabs button { border-bottom: none; border-radius: 8px 8px 0 0; margin-bottom: -1px; }
+  #layerTabsBottom button { border-top: none; border-radius: 0 0 8px 8px; margin-top: -1px; }
+  .tabs button.active { background: #fff; color: #222; font-weight: bold; }
+  .dev { background: #fff; border: 1px solid #ccc; border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; }
+  .dev.offline { opacity: .75; }
+  .dev h3 { margin: 0 0 8px; font-size: 15px; }
+  .dev h3 .pos { color: #888; font-weight: normal; font-size: 12px; }
+  .tag { font-family: Consolas, monospace; background: #eee; border-radius: 4px; padding: 1px 6px; font-size: 12px; }
+  body.hide-uid .tag:not(.ex) { display: none; }
+  body.preview #ledPanel, body.preview #namePanel, body.preview #editor, body.preview .tabs, body.preview #layerSetRow { opacity: .55; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 3px 6px; font-size: 13px; vertical-align: middle; }
+  td.ev { width: 110px; color: #444; }
+  span[data-ledval], #pzBriVal, #rgbBriVal { display: inline-block; width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
+  select { font-size: 13px; padding: 3px; }
+  label.mod { font-size: 12px; margin-right: 6px; white-space: nowrap; }
+  #log { font-family: Consolas, monospace; font-size: 12px; background: #111; color: #ddd;
+         padding: 8px 10px; border-radius: 6px; height: 120px; overflow-y: auto; white-space: pre-wrap; }
+  .warn { background: #fff3cd; border: 1px solid #d9b64f; padding: 10px 14px; border-radius: 8px; font-size: 13px; }
+  .note { font-size: 12px; color: #777; margin-top: 10px; }
+</style>
+</head>
+<body class="preview">
+<h1 id="titleText">Atomirpad 設定</h1>
+<div class="sub" id="subText">ATOMS3 / ATOMS3R / ATOMS3 Lite カスタムファームウェア「Atomirpad（アトミールパッド）」の WebHID 設定ページ（Chrome / Edge 専用）</div>
+
+<div id="nohid" class="warn" style="display:none"></div>
+
+<div class="bar">
+  <label>言語 / Language <select id="langSel"><option value="ja">日本語</option><option value="en">English</option></select></label>
+</div>
+
+<div class="bar">
+  <button id="btnConnect" class="primary">接続</button>
+  <button id="btnRead" disabled>読み込む</button>
+  <button id="btnWrite" disabled>本体へ書き込む</button>
+  <button id="btnDefaults" disabled>既定に戻す</button>
+  <span class="status" id="connStatus">未接続</span>
+  <span class="status" id="layerStatus"></span>
+</div>
+
+<div id="errBanner" style="display:none; background:#fdecec; border:1px solid #d9534f; color:#7a1f1f; padding:10px 14px; border-radius:8px; font-size:13px; margin-bottom:12px"></div>
+
+<div id="previewNote" class="warn">プレビュー表示中です。接続すると本体の設定が読み込まれます。各ドロップダウンを開いて割り当ての候補を確認できます（この画面で変更しても保存されません）。モジュールの並びと割り当てはサンプル（工場既定）です。</div>
+
+<div class="bar" id="layerSetRow" style="display:none">
+  <span id="layerSetLabel">本体のレイヤーを切り替える</span>
+  <button class="layerSetBtn" data-l="0">1</button>
+  <button class="layerSetBtn" data-l="1">2</button>
+  <button class="layerSetBtn" data-l="2">3</button>
+  <button class="layerSetBtn" data-l="3">4</button>
+  <label style="margin-left:16px"><span id="cycleLimitLabel">巡回の上限</span> <select id="cycleLimitSel"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+</div>
+
+<div class="dev" id="ledPanel" style="display:none">
+  <h3 id="ledTitle">LED の明るさ</h3>
+  <table>
+    <tr><td class="ev" id="ledBodyBriL">本体の明るさ</td><td><input type="range" min="0" max="255" step="1" data-led="bodyBri"> <span data-ledval="bodyBri"></span></td>
+        <td style="font-size:12px" id="bodyBriNote">ATOMS3 は画面、Lite は本体 LED の明るさです</td><td></td></tr>
+    <tr><td class="ev" id="ledDevIdleL">モジュール（通常時）</td><td><input type="range" min="0" max="255" step="1" data-led="devIdle"> <span data-ledval="devIdle"></span></td>
+        <td class="ev" id="ledDevPressL">モジュール（押したとき）</td><td><input type="range" min="0" max="255" step="1" data-led="devPress"> <span data-ledval="devPress"></span></td></tr>
+    <tr><td class="ev" id="dispRgbL">Chain RGB（%）</td><td><input type="range" id="dispRgb" min="0" max="50" step="1"> <span id="dispRgbVal"></span></td>
+        <td class="ev" id="dispMonoL">Chain Mono（レベル）</td><td><select id="dispMono"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></td></tr>
+    <tr><td class="ev" id="bodyRotL">画面の向き（本体の回転）</td><td><select id="bodyRotSel"><option value="0">0°</option><option value="1">90°</option><option value="2">180°</option><option value="3">270°</option></select></td>
+        <td style="font-size:12px" id="bodyRotNote">USB コネクタが左にくる向きを 0° とします（画面付きの ATOMS3 のみ）</td><td></td></tr>
+    <tr><td class="ev" id="grotL">全体の向き</td><td colspan="3"><select id="grotSel"><option value="0">0°</option><option value="1">90°</option><option value="2">180°</option><option value="3">270°</option></select> <span style="font-size:12px" id="grotNote">本体画面・モジュール表示・Joystick 方向が一緒に回ります。変更すると即反映・保存されます</span></td></tr>
+    <tr><td class="ev" id="faceModeL">顔表示</td><td><select id="faceModeSel"><option value="0">出さない</option><option value="1">値表示（60秒後に顔）</option><option value="2">顔（操作時のみ値表示）</option><option value="3">ずっと顔</option></select></td>
+        <td style="font-size:12px" id="faceModeNote">「顔（操作時のみ値表示）」は操作時に値表示が3秒出ます。「ずっと顔」では顔が操作に反応します（画面付きモデルのみ）</td><td></td></tr>
+  </table>
+</div>
+<div class="dev" id="namePanel" style="display:none">
+  <h3 id="nameTitle">レイヤー名</h3>
+  <table>
+    <tr><td class="ev">L1</td><td><input type="text" class="layerName" data-layer="0" maxlength="16" size="18"></td>
+        <td class="ev">L2</td><td><input type="text" class="layerName" data-layer="1" maxlength="16" size="18"></td></tr>
+    <tr><td class="ev">L3</td><td><input type="text" class="layerName" data-layer="2" maxlength="16" size="18"></td>
+        <td class="ev">L4</td><td><input type="text" class="layerName" data-layer="3" maxlength="16" size="18"></td></tr>
+  </table>
+  <div style="font-size:12px" id="nameNote">本体の液晶に表示されます。半角英数・記号で16文字まで</div>
+</div>
+<div class="tabs" id="layerTabs"></div>
+<div id="editor"></div>
+<div class="tabs" id="layerTabsBottom"></div>
+
+<div class="note" id="noteText"></div>
+
+<div style="margin-top:18px">
+  <label><input type="checkbox" id="uidToggle" checked> <span id="uidToggleLabel">UID（末尾6桁のタグ）を表示する</span></label>
+</div>
+
+<h3 style="margin-top:18px" id="logTitle">ログ</h3>
+<div id="log"></div>
+
+<script>
+"use strict";
+// ---- i18n ----
+const STR = {
+  ja: {
+    title: "Atomirpad 設定",
+    sub: "ATOMS3 / ATOMS3R / ATOMS3 Lite カスタムファームウェア「Atomirpad（アトミールパッド）」の WebHID 設定ページ（Chrome / Edge 専用）",
+    nohid: "このブラウザでは WebHID が使えません。Chrome または Edge で、https ページまたはローカルファイル（file://）として開いてください。",
+    connect: "接続", read: "読み込む", write: "本体へ書き込む", defaults: "既定に戻す",
+    wrongDevice: "「{0}」は Atomirpad ではありません。接続を中止しました（DualKey と間違えていませんか？）",
+    notAtoms: "接続先は Atomirpad ではないようです（設定サイズ {0} バイト）。中止しました。DualKey（Kagiya）側は 1584 バイトです。",
+    logBoard: "接続先の本体: {0}",
+    logFingerprint: "INFO応答: プロトコル {0} / 設定 {1} バイト / 機種コード {2}",
+    bodyBriScreen: "本体（画面）の明るさ", bodyBriLed: "本体（LED）の明るさ",
+    bodyBriNote: "ATOMS3 は画面、Lite は本体 LED の明るさです",
+    bodyRotL: "画面の向き（本体の回転）",
+    nameTitle: "レイヤー名",
+    dispTitle: "表示機器の明るさ",
+    dispRgbL: "Chain RGB（%）",
+    dispMonoL: "Chain Mono（レベル）",
+    globalOrient: "全体の向き", grotNote: "本体画面・モジュール表示・Joystick 方向が一緒に回ります。変更すると即反映・保存されます",
+    rotSetFail: "全体の向きの送信に失敗しました（{0}）", logRotSet: "全体の向きを {0}° にしました",
+    nameNote: "本体の液晶に表示されます。半角英数・記号で16文字まで",
+    bodyRotNote: "USB コネクタが左にくる向きを 0° とします（画面付きの ATOMS3 のみ）",
+    faceModeL: "顔表示",
+    faceOff: "出さない", faceIdle: "値表示（60秒後に顔）", facePlus: "顔（操作時のみ値表示）", faceAlways: "ずっと顔",
+    faceModeNote: "「顔（操作時のみ値表示）」は操作時に値表示が3秒出ます。「ずっと顔」では顔が操作に反応します（画面付きモデルのみ）",
+    notConnected: "未接続", connectedTo: "接続中: {0}",
+    ledBrightness: "明るさと画面の向き",
+    unitIdle: "モジュール（通常時）", unitPress: "モジュール（押したとき）",
+    bodyIdle: "本体（通常時）", bodyPress: "本体（押したとき）",
+    dispBrightness: "表示機器の明るさ",
+    pzNote: "公式推奨 10%（=25）まで",
+    rgbNote: "公式推奨 50% まで（単位は %）",
+    monoNote: "変更すると即反映・保存されます（「本体へ書き込む」は不要）",
+    pzOrient: "Puzzle の向き", rightBus: "右バス（BusA）", leftBus: "左バス（BusB）",
+    uidToggle: "UID（末尾6桁のタグ）を表示する",
+    logTitle: "ログ",
+    layer: "レイヤー {0}",
+    bodyKeys: "本体ボタン（BtnA）",
+    posNth: " ・ {0}台目",
+    uidUnreadable: " ・ UIDが読めないため設定できません",
+    offline: "未接続（登録済み）",
+    unknownType: "不明な機種", unsupportedType: "対象外機種",
+    orient: "向き", orientStd: "（標準）",
+    role: "役割", roleNames: ["なし", "全体輝度つまみ", "レイヤー切替"],
+    stick: "スティック（レイヤー{0}）", stickKey: "キー割り当て", stickMouse: "マウス移動",
+    typeNone: "なし", typeKey: "キー", typeMedia: "メディア",
+    typeToggle: "レイヤーへ切替（トグル）", typeMomentary: "押している間レイヤー",
+    typeCycle: "次のレイヤーへ（巡回）", typeClick: "マウス（クリック）", typeWheel: "マウス（スクロール）",
+    typeRotate: "全体を90°回転",
+    curLayer: "現在のレイヤー: {0}（ベース {1}）",
+    consNames: ["音量 +", "音量 −", "ミュート", "再生 / 一時停止", "停止", "次のトラック", "前のトラック", "輝度 +", "輝度 −", "ブラウザ 戻る", "ブラウザ 進む", "ブラウザ ホーム", "ブラウザ 更新"],
+    clickNames: ["左クリック", "右クリック", "中クリック"],
+    wheelNames: ["スクロール ↑", "スクロール ↓"],
+    monoLevels: ["0（消灯）", "1（3.1%）", "2（6.2%）", "3（12.5%）", "4（25%）", "5（43.8%）", "6（68.8%）", "7（96.9%）"],
+    evKey: ["押す"], evEnc: ["押す", "右回し", "左回し", "ダブルクリック"], evJoy: ["押す", "上", "下", "左", "右"],
+    logConnected: "接続しました: {0}", logConnErr: "接続エラー: {0}",
+    logReadErr: "読込エラー: {0}", logWriteErr: "書込エラー: {0}", logError: "エラー: {0}",
+    logDefaultsDone: "工場既定に戻しました",
+    layerSetLabel: "本体のレイヤーを切り替える",
+    layerSetFail: "レイヤー切替に失敗しました（{0}）",
+    defaultsConfirm: "編集内容を工場既定に置き換えますか？\n（本体へは「本体へ書き込む」を押すまで反映されません）",
+    defaultsLoaded: "工場既定を画面に読み込みました（書き込むまで本体は変わりません）",
+    previewNote: "プレビュー表示中です。接続すると本体の設定が読み込まれます。各ドロップダウンを開いて割り当ての候補を確認できます（この画面で変更しても保存されません）。モジュールの並びと割り当てはサンプル（工場既定）です。",
+    chordLabel: "2ボタン同時押しで次のレイヤーへ",
+    cycleLimitLabel: "巡回の上限",
+    logProtoWarn: "警告: プロトコル版が {0} です。このページはプロトコル2（ファーム v0.3 以降）専用です。",
+    logInfo: "ファーム v{0} / レイヤー {1} / 登録枠 {2} / 設定 {3} バイト / {4}",
+    userCfg: "ユーザー設定", factoryCfg: "工場既定（動的）",
+    devLine: "{0} {1}台目: {2}{3}", noUid: " (UIDなし)",
+    logLoaded: "設定を読み込みました",
+    logDispUpdated: "表示の明るさを更新しました（Puzzle {0} / RGB {1}% / Mono レベル{2}）",
+    logDispFail: "表示設定の送信に失敗しました（{0}）",
+    logOrientFail: "向きのプレビューに失敗しました（{0}）",
+    logWritten: "書き込み完了。本体に保存されました",
+    errTimeout: "応答タイムアウト (cmd=0x{0})",
+    errWrite: "WRITE 失敗 (offset={0})", errCommit: "COMMIT 失敗（CRC不一致など）",
+    noteHtml: "割り当てはモジュールの固有ID（UID）に紐付けて保存されます。チェーンの順番を変えても、そのモジュールの割り当てが付いてきます。<br><span class=\"tag ex\">A3F9C2</span> のような表示は UID の末尾6桁です。モジュール本体に同じ数字のシールを貼ると見分けやすくなります。<br>書き込みは本体のフラッシュ（NVS）に保存され、即時反映されます。登録できるモジュールは最大16台です。<br>Joystick の「向き」は、標準の置き方から時計回りにどれだけ回して置くかの設定です。<br>Joystick の「スティック」はレイヤーごとに設定できます。「マウス移動」にしたレイヤーでは、傾きでポインタが動き、プッシュが左クリックになります（そのレイヤーの方向・プッシュのキー割り当ては使いません）。割り当ての「マウス（クリック）」は押している間ボタンを保持するのでドラッグできます。「マウス（スクロール）」は押すたびに1ノッチで、Encoder の回転に割り当てるとホイールのように使えます。<br>BtnA の長押し（2秒）は再スキャンのシステム動作で、割り当ての対象ではありません。レイヤーは ATOMS3 では画面の数字、Lite では本体 LED の色で表示されます。<br>記号キーなどの割り当ては、接続先 PC のキーボード配列設定に従います（US配列のコードで送信します）。",
+  },
+  en: {
+    title: "Atomirpad Settings",
+    sub: "WebHID configuration page for Atomirpad, a custom firmware for ATOMS3 / ATOMS3R / ATOMS3 Lite (Chrome / Edge only)",
+    nohid: "WebHID is not available in this browser. Open this page in Chrome or Edge, as an https page or a local file (file://).",
+    connect: "Connect", read: "Read", write: "Write to device", defaults: "Factory defaults",
+    wrongDevice: "\"{0}\" is not an Atomirpad. Connection aborted (did you pick a DualKey by mistake?)",
+    notAtoms: "The connected device does not look like an Atomirpad (config size {0} bytes). Aborted. A DualKey (Kagiya) reports 1584 bytes.",
+    logBoard: "Connected device: {0}",
+    logFingerprint: "INFO reply: protocol {0} / config {1} bytes / board code {2}",
+    bodyBriScreen: "Body (screen) brightness", bodyBriLed: "Body (LED) brightness",
+    bodyBriNote: "Screen brightness on ATOMS3, body LED brightness on the Lite",
+    bodyRotL: "Screen orientation (body rotation)",
+    nameTitle: "Layer names",
+    dispTitle: "Display module brightness",
+    dispRgbL: "Chain RGB (%)",
+    dispMonoL: "Chain Mono (level)",
+    globalOrient: "Global orientation", grotNote: "Body screen, module displays and Joystick directions rotate together. Applied and saved immediately",
+    rotSetFail: "Failed to send global orientation ({0})", logRotSet: "Global orientation set to {0}°",
+    nameNote: "Shown on the device display. ASCII letters, digits and symbols, up to 16 characters",
+    bodyRotNote: "0 deg = USB connector on the left (display models only)",
+    faceModeL: "Face display",
+    faceOff: "Off", faceIdle: "Values (face after 60 s idle)", facePlus: "Face (values on input)", faceAlways: "Face all the time",
+    faceModeNote: "\"Face (values on input)\" peeks the status screen for 3 s on input. In \"Face all the time\" the face reacts to input instead (display models only)",
+    notConnected: "Not connected", connectedTo: "Connected: {0}",
+    ledBrightness: "Brightness & orientation",
+    unitIdle: "Module (idle)", unitPress: "Module (pressed)",
+    bodyIdle: "Body (idle)", bodyPress: "Body (pressed)",
+    dispBrightness: "Display brightness",
+    pzNote: "Official recommendation: up to 10% (25)",
+    rgbNote: "Official recommendation: up to 50 (%)",
+    monoNote: "Applied and saved immediately (no need to write)",
+    pzOrient: "Puzzle orientation", rightBus: "Right bus (BusA)", leftBus: "Left bus (BusB)",
+    uidToggle: "Show UID tags (last 6 digits)",
+    logTitle: "Log",
+    layer: "Layer {0}",
+    bodyKeys: "Body button (BtnA)",
+    posNth: " · #{0}",
+    uidUnreadable: " · UID unreadable, cannot configure",
+    offline: "Not connected (registered)",
+    unknownType: "Unknown type", unsupportedType: "Unsupported type",
+    orient: "Orientation", orientStd: " (standard)",
+    role: "Role", roleNames: ["None", "Master brightness", "Layer select"],
+    stick: "Stick (Layer {0})", stickKey: "Key assignments", stickMouse: "Mouse move",
+    typeNone: "None", typeKey: "Key", typeMedia: "Media",
+    typeToggle: "Switch layer (toggle)", typeMomentary: "Layer while held",
+    typeCycle: "Next layer (cycle)", typeClick: "Mouse (click)", typeWheel: "Mouse (scroll)",
+    typeRotate: "Rotate everything 90°",
+    curLayer: "Current layer: {0} (base {1})",
+    consNames: ["Volume +", "Volume −", "Mute", "Play / Pause", "Stop", "Next track", "Previous track", "Brightness +", "Brightness −", "Browser back", "Browser forward", "Browser home", "Browser refresh"],
+    clickNames: ["Left click", "Right click", "Middle click"],
+    wheelNames: ["Scroll ↑", "Scroll ↓"],
+    monoLevels: ["0 (off)", "1 (3.1%)", "2 (6.2%)", "3 (12.5%)", "4 (25%)", "5 (43.8%)", "6 (68.8%)", "7 (96.9%)"],
+    evKey: ["Press"], evEnc: ["Press", "Rotate CW", "Rotate CCW", "Double-click"], evJoy: ["Press", "Up", "Down", "Left", "Right"],
+    logConnected: "Connected: {0}", logConnErr: "Connection error: {0}",
+    logReadErr: "Read error: {0}", logWriteErr: "Write error: {0}", logError: "Error: {0}",
+    logDefaultsDone: "Restored factory defaults",
+    layerSetLabel: "Switch device layer",
+    layerSetFail: "Layer switch failed ({0})",
+    defaultsConfirm: "Replace the editor contents with factory defaults?\n(The device is not changed until you press \"Write to device\".)",
+    defaultsLoaded: "Factory defaults loaded into the editor (device unchanged until you write)",
+    previewNote: "Preview only: connecting loads the device's own settings. You can open the dropdowns to browse the available assignments (changes here are not saved). The modules shown are samples with factory-default assignments.",
+    chordLabel: "Both buttons together: next layer",
+    cycleLimitLabel: "Cycle up to layer",
+    logProtoWarn: "Warning: protocol version is {0}. This page requires protocol 2 (firmware v0.3+).",
+    logInfo: "Firmware v{0} / layers {1} / module slots {2} / config {3} bytes / {4}",
+    userCfg: "user settings", factoryCfg: "factory defaults (dynamic)",
+    devLine: "{0} #{1}: {2}{3}", noUid: " (no UID)",
+    logLoaded: "Settings loaded",
+    logDispUpdated: "Display brightness updated (Puzzle {0} / RGB {1}% / Mono level {2})",
+    logDispFail: "Failed to send display settings ({0})",
+    logOrientFail: "Orientation preview failed ({0})",
+    logWritten: "Written and saved to the device",
+    errTimeout: "Response timeout (cmd=0x{0})",
+    errWrite: "WRITE failed (offset={0})", errCommit: "COMMIT failed (CRC mismatch etc.)",
+    noteHtml: "Assignments are stored against each module's unique ID (UID), so they follow the module even if you reorder the chain.<br>The tag such as <span class=\"tag ex\">A3F9C2</span> shows the last 6 digits of the UID. Putting a matching sticker on the module helps tell them apart.<br>Settings are written to the device's flash (NVS) and take effect immediately. Up to 16 modules can be registered.<br>\"Orientation\" for a Joystick is how far clockwise the module is rotated from its standard mounting.<br>The Joystick \"Stick\" mode is set per layer. In a \"Mouse move\" layer, tilting moves the pointer and pushing is the left click (that layer's direction/push key assignments are not used). A \"Mouse (click)\" assignment holds the button while pressed, so dragging works. \"Mouse (scroll)\" sends one notch per press; assigning it to the Encoder's rotation makes it act like a wheel.<br>Holding BtnA for 2 seconds is a system gesture (re-scan) and cannot be assigned. The current layer is shown as a digit on the ATOMS3 screen, or as the body LED colour on the Lite.<br>Symbol keys follow the host PC's keyboard layout (sent as US-layout codes).",
+  },
+};
+let lang = (() => {
+  try { const s = localStorage.getItem("a3kLang"); if (s === "ja" || s === "en") return s; } catch (e) {}
+  return (navigator.language || "ja").toLowerCase().startsWith("ja") ? "ja" : "en";
+})();
+function t(k, ...args) {
+  let v = (STR[lang] && STR[lang][k]) !== undefined ? STR[lang][k] : STR.ja[k];
+  if (typeof v !== "string") return v;
+  args.forEach((a, i) => { v = v.split("{" + i + "}").join(String(a)); });
+  return v;
+}
+
+// ---- protocol constants (must match the firmware, format v2) ----
+const REPORT_ID = 6, REPORT_LEN = 32;
+const CMD = { INFO: 0x01, LIST: 0x02, READ: 0x03, WRITE: 0x04, COMMIT: 0x05, DEFAULTS: 0x06, GET_LAYER: 0x07, DISP_GET: 0x08, DISP_SET: 0x09, PREVIEW: 0x0A, SET_LAYER: 0x0B, NAMES: 0x0C, ORIENT: 0x0D, ROT_SET: 0x0E };
+const TYPE_NAMES = { 0x0003: "Chain Key", 0x0001: "Chain Encoder", 0x0004: "Chain Joystick", 0x0002: "Chain Angle", 0x000D: "Chain Mono", 0x000E: "Chain RGB" };
+const EVENT_CODES = {
+  0x0003: [0],
+  0x0001: [0, 1, 2, 3],
+  0x0004: [0, 1, 2, 3, 4],
+  0x0002: [],
+  0x000D: [],
+  0x000E: [],
+};
+function evList(type) {
+  const codes = EVENT_CODES[type] || [];
+  const names = type === 0x0003 ? t("evKey") : type === 0x0001 ? t("evEnc") : type === 0x0004 ? t("evJoy") : [];
+  return codes.map((c, i) => [c, names[i] || ""]);
+}
+const KEYS = [
+  ...Array.from({length: 26}, (_, i) => [0x04 + i, String.fromCharCode(65 + i)]),
+  ...Array.from({length: 9}, (_, i) => [0x1E + i, String(i + 1)]), [0x27, "0"],
+  [0x28, "Enter"], [0x29, "Esc"], [0x2A, "Backspace"], [0x2B, "Tab"], [0x2C, "Space"],
+  [0x2D, "-"], [0x2E, "="], [0x2F, "["], [0x30, "]"], [0x31, "\\"], [0x33, ";"], [0x34, "'"],
+  [0x35, "`"], [0x36, ","], [0x37, "."], [0x38, "/"], [0x39, "Caps Lock"],
+  ...Array.from({length: 12}, (_, i) => [0x3A + i, "F" + (i + 1)]),
+  [0x46, "Print Screen"], [0x47, "Scroll Lock"], [0x48, "Pause"], [0x49, "Insert"],
+  [0x4A, "Home"], [0x4B, "Page Up"], [0x4C, "Delete"], [0x4D, "End"], [0x4E, "Page Down"],
+  [0x4F, "→"], [0x50, "←"], [0x51, "↓"], [0x52, "↑"],
+];
+const CONSUMER_CODES = [0x00E9, 0x00EA, 0x00E2, 0x00CD, 0x00B7, 0x00B5, 0x00B6, 0x006F, 0x0070, 0x0224, 0x0225, 0x0223, 0x0227];
+const consumers = () => CONSUMER_CODES.map((c, i) => [c, t("consNames")[i]]);
+const mouseClicks = () => [1, 2, 4].map((c, i) => [c, t("clickNames")[i]]);
+const mouseWheels = () => [1, 255].map((c, i) => [c, t("wheelNames")[i]]);
+const monoLevels = () => t("monoLevels");
+const MODS = [[0x01, "Ctrl"], [0x02, "Shift"], [0x04, "Alt"], [0x08, "Win"]];
+
+// blob layout (format v2)
+const BODY_OFF = 12, UNIT_OFF = 28, UNIT_SIZE = 96, UNIT_ACT_OFF = 16;
+
+// ---- state ----
+let hidDevice = null;
+let info = null;             // {proto, fw, layers, maxUnits, cfgSize, userConfigured}
+let connected = [];          // [{bus, pos, type, uidHex}]
+let bodyModel = null;        // [layer][1] -> action (BtnA only)
+let ledModel = { devIdle: 6, devPress: 40, bodyBri: 128, bodyRot: 0 };
+let layerNames = ["", "", "", ""];
+let dispModel = { rgb: 15, mono: 3, globalRot: 0 };
+async function sendDispSet() {
+  if (!hidDevice) return;
+  try {
+    await rpc(req32(CMD.DISP_SET, (x) => { x[1] = dispModel.rgb; x[2] = dispModel.mono; }));
+  } catch (e) { showError(t("logDispFail", e.message)); }
+}
+function sanitizeName(s) {
+  return String(s || "").split("").filter((ch) => { const c = ch.charCodeAt(0); return c >= 0x20 && c <= 0x7E; }).join("").slice(0, 16);
+}
+let cycleLimitModel = 4;     // layer cycling wraps after this layer (1..4)
+let faceModeModel = 0;       // face display: 0=off, 1=after 60 s idle, 2=face+values, 3=always face
+let unitModel = [];          // [{uidHex, type, used, actions: [layer][ev] -> action}]
+let curLayer = 0;
+let waiter = null;
+
+const $ = (id) => document.getElementById(id);
+function log(msg) {
+  const el = $("log");
+  el.textContent += msg + "\n";
+  el.scrollTop = el.scrollHeight;
+}
+// Errors also go to a banner at the top of the page: the log at
+// the bottom was too easy to miss (e.g. a write timeout).
+function showError(msg) {
+  const b = $("errBanner");
+  b.textContent = msg;
+  b.style.display = "block";
+  log(msg);
+}
+function clearError() { $("errBanner").style.display = "none"; }
+const uidTag = (uidHex) => uidHex.slice(-6);
+const zeroUid = "000000000000000000000000";
+
+// ---- CRC32 (IEEE, same as firmware) ----
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(buf, len) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < len; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+// ---- WebHID transport ----
+// Requests are serialized through a queue: the firmware answers
+// one report at a time, and overlapping waits used to clobber
+// each other's waiter, which surfaced as "response timeout,
+// please reconnect". READ replies are matched against the
+// request offset so a late reply can never be mistaken for the
+// next one. Idempotent requests are retried once after a
+// timeout (writes are offset-based, reads are pure queries).
+let rpcQueue = Promise.resolve();
+const RPC_IDEMPOTENT = new Set([CMD.INFO, CMD.LIST, CMD.READ, CMD.WRITE, CMD.GET_LAYER, CMD.DISP_GET, CMD.DISP_SET, CMD.PREVIEW, CMD.SET_LAYER, CMD.NAMES, CMD.ORIENT, CMD.ROT_SET]);
+function onInputReport(e) {
+  if (e.reportId !== REPORT_ID) return;
+  const data = new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength);
+  if (waiter && data[0] === waiter.cmd && (!waiter.match || waiter.match(data))) {
+    const w = waiter; waiter = null;
+    clearTimeout(w.timer);
+    w.resolve(data);
+  }
+}
+function rpcOnce(reqBytes, match) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      if (waiter && waiter.timer === timer) waiter = null;
+      const err = new Error(t("errTimeout", reqBytes[0].toString(16)));
+      err.code = "timeout";
+      reject(err);
+    }, 6000);
+    waiter = { cmd: reqBytes[0], resolve, timer, match };
+    hidDevice.sendReport(REPORT_ID, reqBytes).catch((e2) => {
+      clearTimeout(timer);
+      if (waiter && waiter.timer === timer) waiter = null;
+      reject(e2);
+    });
+  });
+}
+function rpc(reqBytes, match) {
+  const run = async () => {
+    try {
+      return await rpcOnce(reqBytes, match);
+    } catch (e) {
+      if (!RPC_IDEMPOTENT.has(reqBytes[0])) throw e;
+      return rpcOnce(reqBytes, match);
+    }
+  };
+  const p = rpcQueue.then(run, run);
+  rpcQueue = p.catch(() => {});
+  return p;
+}
+function req32(cmd, fill) {
+  const b = new Uint8Array(REPORT_LEN);
+  b[0] = cmd;
+  if (fill) fill(b);
+  return b;
+}
+
+// ---- blob <-> model ----
+function parseBlob(blob) {
+  cycleLimitModel = ((blob[7] >> 1) & 3) + 1;
+  faceModeModel = (blob[7] >> 4) & 3;
+  ledModel = { devIdle: blob[8], devPress: blob[9], bodyBri: blob[10], bodyRot: blob[11] & 3 };
+  bodyModel = [];
+  for (let layer = 0; layer < info.layers; layer++) {
+    const row = [];
+    for (let i = 0; i < 1; i++) {
+      const off = BODY_OFF + (layer * 1 + i) * 4;
+      row.push({ code: blob[off] | (blob[off + 1] << 8), type: blob[off + 2], mods: blob[off + 3] });
+    }
+    bodyModel.push(row);
+  }
+  unitModel = [];
+  for (let u = 0; u < info.maxUnits; u++) {
+    const base = UNIT_OFF + u * UNIT_SIZE;
+    const uidHex = Array.from(blob.slice(base, base + 12)).map((x) => x.toString(16).padStart(2, "0")).join("").toUpperCase();
+    const type = blob[base + 12] | (blob[base + 13] << 8);
+    const used = blob[base + 14];
+    const flags = blob[base + 15];
+    const actions = [];
+    for (let layer = 0; layer < info.layers; layer++) {
+      const row = [];
+      for (let ev = 0; ev < 5; ev++) {
+        const off = base + UNIT_ACT_OFF + (layer * 5 + ev) * 4;
+        row.push({ code: blob[off] | (blob[off + 1] << 8), type: blob[off + 2], mods: blob[off + 3] });
+      }
+      actions.push(row);
+    }
+    unitModel.push({ uidHex, type, used, flags, actions });
+  }
+}
+function buildBlob() {
+  const blob = new Uint8Array(info.cfgSize);
+  blob[0] = 0x41; blob[1] = 0x33; blob[2] = 0x4B; blob[3] = 0x31;  // "A3K1"
+  blob[4] = 1; blob[5] = 0;   // format version 1
+  blob[6] = 1;                // userConfigured
+  blob[7] = 0x80 | 0x08 | ((cycleLimitModel - 1) << 1) | (faceModeModel << 4) | 1;  // sysFlags (bit0 unused, kept 1; bits 4-5 = face mode)
+  blob[8] = ledModel.devIdle; blob[9] = ledModel.devPress;
+  blob[10] = ledModel.bodyBri; blob[11] = ledModel.bodyRot & 3;
+  const putAction = (off, a) => {
+    blob[off] = a.code & 0xFF; blob[off + 1] = (a.code >> 8) & 0xFF;
+    blob[off + 2] = a.type; blob[off + 3] = a.mods;
+  };
+  for (let layer = 0; layer < info.layers; layer++) {
+    for (let i = 0; i < 1; i++) putAction(BODY_OFF + (layer * 1 + i) * 4, bodyModel[layer][i]);
+  }
+  unitModel.forEach((u, idx) => {
+    if (!u.used) return;
+    const base = UNIT_OFF + idx * UNIT_SIZE;
+    for (let i = 0; i < 12; i++) blob[base + i] = parseInt(u.uidHex.slice(i * 2, i * 2 + 2), 16);
+    blob[base + 12] = u.type & 0xFF; blob[base + 13] = (u.type >> 8) & 0xFF;
+    blob[base + 14] = 1;
+    blob[base + 15] = u.flags || 0;
+    for (let layer = 0; layer < info.layers; layer++) {
+      for (let ev = 0; ev < 5; ev++) {
+        putAction(base + UNIT_ACT_OFF + (layer * 5 + ev) * 4, u.actions[layer][ev]);
+      }
+    }
+  });
+  const crc = crc32(blob, info.cfgSize - 4);
+  const n = info.cfgSize - 4;
+  blob[n] = crc & 0xFF; blob[n + 1] = (crc >> 8) & 0xFF;
+  blob[n + 2] = (crc >> 16) & 0xFF; blob[n + 3] = (crc >> 24) & 0xFF;
+  return blob;
+}
+
+// Mirror of the firmware's factoryDefault() — keep in sync with main.cpp.
+const KIND_OF = { 0x0003: 1, 0x0001: 2, 0x0004: 3, 0x000D: 4, 0x000E: 5 };  // Key / Encoder / Joystick / Mono / RGB
+function factoryAction(layer, kind, sub, ev) {
+  const key = (mods, kc) => ({ type: 1, code: kc, mods });
+  const cons = (u) => ({ type: 2, code: u, mods: 0 });
+  const C = 0x01, S = 0x02, A = 0x04;
+  if (layer === 0) {
+    if (kind === 0) return cons(0x00CD);   // Play/Pause (BtnA)
+    if (kind === 1) return key(0, Math.min(0x06 + sub, 0x1D));        // C, D, E...
+    if (kind === 2) {
+      if (ev === 1) return key(C, 0x2B);                              // Ctrl+Tab
+      if (ev === 2) return key(C | S, 0x2B);                          // Ctrl+Shift+Tab
+      if (ev === 0) return { type: 5, code: 0, mods: 0 };             // layer cycle
+    }
+    if (kind === 3) {
+      if (ev === 1) return key(0, 0x4B);                              // PgUp
+      if (ev === 2) return key(0, 0x4E);                              // PgDn
+      if (ev === 3) return key(A, 0x50);                              // Alt+Left
+      if (ev === 4) return key(A, 0x4F);                              // Alt+Right
+      if (ev === 0) return { type: 3, code: 1, mods: 0 };             // toggle layer 2
+    }
+  } else if (layer === 1) {
+    if (kind === 0) return cons(0x00E2);   // Mute (BtnA)
+    if (kind === 2) {
+      if (ev === 1) return cons(0x00E9);                              // Volume +
+      if (ev === 2) return cons(0x00EA);                              // Volume -
+      if (ev === 0) return { type: 5, code: 0, mods: 0 };
+    }
+    if (kind === 3) {
+      if (ev === 1) return cons(0x006F);                              // Brightness +
+      if (ev === 2) return cons(0x0070);                              // Brightness -
+      if (ev === 3) return cons(0x00B6);                              // Previous track
+      if (ev === 4) return cons(0x00B5);                              // Next track
+      if (ev === 0) return { type: 3, code: 0, mods: 0 };             // toggle layer 1
+    }
+  } else {
+    if (kind === 2 && ev === 0) return { type: 5, code: 0, mods: 0 };
+    if (kind === 3 && ev === 0) return { type: 3, code: 0, mods: 0 };
+  }
+  return { type: 0, code: 0, mods: 0 };
+}
+
+// ---- device operations ----
+// Live preview: rotation / brightness changes are mirrored to the
+// hardware immediately (PREVIEW command) but never saved; only the
+// Write button commits them. Sends are coalesced while one is in
+// flight so dragging a slider does not flood the device.
+let prevBusy = false, prevQueued = 0;
+async function sendPreview(kind) {
+  if (!hidDevice) return;
+  if (prevBusy) { prevQueued |= kind; return; }
+  prevBusy = true;
+  try {
+    let k = kind;
+    while (k) {
+      if (k & 1) await rpc(req32(CMD.PREVIEW, (x) => { x[1] = 1; x[2] = ledModel.bodyRot & 3; }));
+      if (k & 2) await rpc(req32(CMD.PREVIEW, (x) => { x[1] = 2; x[3] = ledModel.devIdle; x[4] = ledModel.devPress; x[5] = ledModel.bodyBri; }));
+      if (k & 4) await rpc(req32(CMD.PREVIEW, (x) => { x[1] = 4; x[6] = faceModeModel & 3; }));
+      k = prevQueued; prevQueued = 0;
+    }
+  } catch (e) { /* preview is best-effort */ }
+  prevBusy = false;
+}
+async function fetchAll() {
+  // Re-reading also drops any live preview, so the hardware goes
+  // back to the saved settings before we show them.
+  try { await rpc(req32(CMD.PREVIEW)); } catch (e) { /* older firmware */ }
+  let r = await rpc(req32(CMD.INFO));
+  info = { proto: r[1], fw: r[2] + "." + r[3] + "." + r[9], layers: r[4], maxUnits: r[5],
+           cfgSize: r[6] | (r[7] << 8), userConfigured: r[8], board: r[10] };
+  if (info.proto !== 2) {
+    log(t("logProtoWarn", info.proto));
+  }
+  log(t("logInfo", info.fw, info.layers, info.maxUnits, info.cfgSize,
+        info.userConfigured ? t("userCfg") : t("factoryCfg")));
+  log(t("logBoard", info.board === 2 ? "ATOMS3 Lite" : info.board === 3 ? "ATOMS3R" : info.board === 1 ? "ATOMS3" : "?"));
+  connected = [];
+  for (let b = 0; b < 1; b++) {
+    let start = 0, total = -1, pos = 0;
+    while (total < 0 || start < total) {
+      r = await rpc(req32(CMD.LIST, (x) => { x[1] = b; x[2] = start; }));
+      total = r[2];
+      const n = r[3];
+      for (let i = 0; i < n; i++) {
+        const off = 4 + i * 14;
+        const type = r[off] | (r[off + 1] << 8);
+        const uidHex = Array.from(r.slice(off + 2, off + 14)).map((x) => x.toString(16).padStart(2, "0")).join("").toUpperCase();
+        connected.push({ bus: b, pos: pos++, type, uidHex });
+      }
+      if (n === 0) break;
+      start += n;
+    }
+  }
+  for (const c of connected) {
+    log(t("devLine", "Chain", c.pos + 1,
+          TYPE_NAMES[c.type] || t("unsupportedType"),
+          c.uidHex !== zeroUid ? " UID …" + uidTag(c.uidHex) : t("noUid")));
+  }
+  const blob = new Uint8Array(info.cfgSize);
+  for (let off = 0; off < info.cfgSize; off += 27) {
+    r = await rpc(req32(CMD.READ, (x) => { x[1] = off & 0xFF; x[2] = (off >> 8) & 0xFF; }),
+                  (d) => (d[2] | (d[3] << 8)) === off);
+    const len = r[4];
+    for (let i = 0; i < len; i++) blob[off + i] = r[5 + i];
+  }
+  parseBlob(blob);
+  // Layer names live outside the config blob (separate NVS key on
+  // the device). Older firmware does not answer NAMES; keep blanks.
+  try {
+    const img = new Uint8Array(68);
+    for (let off = 0; off < 68; off += 28) {
+      const nr = await rpc(req32(CMD.NAMES, (x) => { x[1] = 0; x[2] = off; }));
+      const len = nr[3];
+      for (let i = 0; i < len; i++) img[off + i] = nr[4 + i];
+    }
+    layerNames = [0, 1, 2, 3].map((i) => {
+      let s = "";
+      for (let j = 0; j < 17; j++) { const c = img[i * 17 + j]; if (c === 0) break; s += String.fromCharCode(c); }
+      return s;
+    });
+  } catch (e) { layerNames = ["", "", "", ""]; }
+  try {
+    const dr = await rpc(req32(CMD.DISP_GET));
+    if (dr[1] === 0) dispModel = { rgb: dr[2], mono: dr[3], globalRot: dr[4] || 0 };
+  } catch (e) { /* older firmware */ }
+  log(t("logLoaded"));
+  await refreshLayerStatus();
+  document.body.classList.remove("preview");
+  $("previewNote").style.display = "none";
+  render();
+}
+async function refreshLayerStatus() {
+  if (!hidDevice) return;
+  try {
+    const r = await rpc(req32(CMD.GET_LAYER));
+    $("layerStatus").textContent = t("curLayer", r[2] + 1, r[1] + 1);
+  } catch (e) { /* ignore */ }
+}
+async function writeAll() {
+  const blob = buildBlob();
+  for (let off = 0; off < blob.length; off += 28) {
+    const chunk = blob.slice(off, off + 28);
+    const r = await rpc(req32(CMD.WRITE, (x) => {
+      x[1] = off & 0xFF; x[2] = (off >> 8) & 0xFF; x[3] = chunk.length;
+      x.set(chunk, 4);
+    }));
+    if (r[1] !== 0) throw new Error(t("errWrite", off));
+  }
+  // Stage the layer names; COMMIT saves them together with the blob.
+  const nimg = new Uint8Array(68);
+  layerNames.forEach((nm, i) => {
+    const s = sanitizeName(nm);
+    for (let j = 0; j < s.length; j++) nimg[i * 17 + j] = s.charCodeAt(j);
+  });
+  for (let off = 0; off < 68; off += 28) {
+    const chunk = nimg.slice(off, off + 28);
+    const nr = await rpc(req32(CMD.NAMES, (x) => {
+      x[1] = 1; x[2] = off; x[3] = chunk.length;
+      x.set(chunk, 4);
+    }));
+    if (nr[1] !== 0) throw new Error(t("errWrite", off));
+  }
+  try {
+    const r = await rpc(req32(CMD.COMMIT));
+    if (r[1] !== 0) throw new Error(t("errCommit"));
+  } catch (e) {
+    if (e.code !== "timeout") throw e;
+    // The commit may have landed even though its reply was
+    // lost: read the config back and compare checksums before
+    // reporting a failure.
+    const back = new Uint8Array(info.cfgSize);
+    for (let off = 0; off < info.cfgSize; off += 27) {
+      const r = await rpc(req32(CMD.READ, (x) => { x[1] = off & 0xFF; x[2] = (off >> 8) & 0xFF; }),
+                          (d) => (d[2] | (d[3] << 8)) === off);
+      for (let i = 0; i < r[4]; i++) back[off + i] = r[5 + i];
+    }
+    if (crc32(back, back.length - 4) !== crc32(blob, blob.length - 4)) throw e;
+  }
+  log(t("logWritten"));
+}
+
+// ---- editor UI ----
+function optionsHtml(list, current) {
+  return list.map(([v, name]) =>
+    `<option value="${v}" ${v === current ? "selected" : ""}>${name}</option>`).join("");
+}
+// key identifies the row: "b0"/"b1" for body keys, uidHex+":"+ev for units
+function actionRow(rowKey, getAction, evName) {
+  const a = getAction();
+  let html = `<td class="ev">${evName}</td><td><select data-row="${rowKey}" data-f="type">
+    <option value="0" ${a.type === 0 ? "selected" : ""}>${t("typeNone")}</option>
+    <option value="1" ${a.type === 1 ? "selected" : ""}>${t("typeKey")}</option>
+    <option value="2" ${a.type === 2 ? "selected" : ""}>${t("typeMedia")}</option>
+    <option value="3" ${a.type === 3 ? "selected" : ""}>${t("typeToggle")}</option>
+    <option value="4" ${a.type === 4 ? "selected" : ""}>${t("typeMomentary")}</option>
+    <option value="5" ${a.type === 5 ? "selected" : ""}>${t("typeCycle")}</option>
+    <option value="6" ${a.type === 6 ? "selected" : ""}>${t("typeClick")}</option>
+    <option value="7" ${a.type === 7 ? "selected" : ""}>${t("typeWheel")}</option>
+    <option value="8" ${a.type === 8 ? "selected" : ""}>${t("typeRotate")}</option>
+    </select></td><td>`;
+  if (a.type === 1) {
+    html += `<select data-row="${rowKey}" data-f="code">${optionsHtml(KEYS, a.code)}</select> `;
+    for (const [bit, name] of MODS) {
+      html += `<label class="mod"><input type="checkbox" data-row="${rowKey}" data-mod="${bit}" ${a.mods & bit ? "checked" : ""}>${name}</label>`;
+    }
+  } else if (a.type === 2) {
+    html += `<select data-row="${rowKey}" data-f="code">${optionsHtml(consumers(), a.code)}</select>`;
+  } else if (a.type === 3 || a.type === 4) {
+    html += `<select data-row="${rowKey}" data-f="code">${optionsHtml([[0, t("layer", 1)], [1, t("layer", 2)], [2, t("layer", 3)], [3, t("layer", 4)]], a.code)}</select>`;
+  } else if (a.type === 6) {
+    html += `<select data-row="${rowKey}" data-f="code">${optionsHtml(mouseClicks(), a.code)}</select>`;
+  } else if (a.type === 7) {
+    html += `<select data-row="${rowKey}" data-f="code">${optionsHtml(mouseWheels(), a.code)}</select>`;
+  }
+  return html + "</td>";
+}
+function findUnit(uidHex) { return unitModel.find((u) => u.used && u.uidHex === uidHex); }
+
+// flags (v5): bits0-1 orientation (relative, x90 deg), bits3-4 Angle role, bits 2/5/6/7 Joystick mouse mode per layer
+const MOUSE_BITS = [0x04, 0x20, 0x40, 0x80];  // layers 1-4
+function orientSel(u) {
+  const val = String((u.flags & 3) * 90);
+  const opts = ["0", "90", "180", "270"].map((v) =>
+    `<option value="${v}"${v === val ? " selected" : ""}>${v}°${v === "0" ? t("orientStd") : ""}</option>`).join("");
+  return ` <label style="font-size:12px; font-weight:normal">${t("orient")} <select data-orient="${u.uidHex}">${opts}</select></label>`;
+}
+function roleSel(u) {
+  const role = (u.flags >> 3) & 3;
+  const names = t("roleNames");
+  const opts = names.map((n, i) => `<option value="${i}"${i === role ? " selected" : ""}>${n}</option>`).join("");
+  return ` <label style="font-size:12px; font-weight:normal">${t("role")} <select data-role="${u.uidHex}">${opts}</select></label>`;
+}
+function joyModeSel(u) {
+  const mode = (u.flags & MOUSE_BITS[curLayer]) ? 1 : 0;
+  const opts = [[0, t("stickKey")], [1, t("stickMouse")]].map(([v, n]) =>
+    `<option value="${v}"${v === mode ? " selected" : ""}>${n}</option>`).join("");
+  return ` <label style="font-size:12px; font-weight:normal">${t("stick", curLayer + 1)} <select data-joymode="${u.uidHex}">${opts}</select></label>`;
+}
+
+function render() {
+  $("layerSetRow").style.display = "block";
+  $("cycleLimitSel").value = String(cycleLimitModel);
+  const lp = $("ledPanel");
+  lp.style.display = "block";
+  lp.querySelectorAll("input[data-led]").forEach((el) => {
+    const k = el.dataset.led;
+    el.value = ledModel[k];
+    lp.querySelector(`[data-ledval="${k}"]`).textContent = ledModel[k];
+    el.oninput = () => {
+      ledModel[k] = Number(el.value);
+      lp.querySelector(`[data-ledval="${k}"]`).textContent = el.value;
+      sendPreview(2);
+    };
+  });
+  $("ledBodyBriL").textContent = info.board === 2 ? t("bodyBriLed") : t("bodyBriScreen");
+  $("bodyRotSel").value = String(ledModel.bodyRot);
+  $("bodyRotSel").onchange = () => { ledModel.bodyRot = Number($("bodyRotSel").value); sendPreview(1); };
+  $("faceModeSel").value = String(faceModeModel);
+  $("faceModeSel").onchange = () => { faceModeModel = Number($("faceModeSel").value); sendPreview(4); };
+  $("namePanel").style.display = "block";
+  document.querySelectorAll(".layerName").forEach((el) => {
+    const i = Number(el.dataset.layer);
+    el.value = layerNames[i];
+    el.onchange = () => { layerNames[i] = sanitizeName(el.value); el.value = layerNames[i]; };
+  });
+  $("dispRgb").value = dispModel.rgb;
+  $("dispRgbVal").textContent = dispModel.rgb;
+  $("dispRgb").oninput = () => {
+    dispModel.rgb = Number($("dispRgb").value);
+    $("dispRgbVal").textContent = dispModel.rgb;
+  };
+  $("dispRgb").onchange = () => sendDispSet();
+  $("dispMono").value = String(dispModel.mono);
+  $("dispMono").onchange = () => { dispModel.mono = Number($("dispMono").value); sendDispSet(); };
+  const gr = $("grotSel");
+  gr.value = String(dispModel.globalRot);
+  gr.onchange = async () => {
+    dispModel.globalRot = Number(gr.value);
+    if (!hidDevice) return;  // preview: nothing to send to
+    try {
+      await rpc(req32(CMD.ROT_SET, (x) => { x[1] = dispModel.globalRot; }));
+      log(t("logRotSet", dispModel.globalRot * 90));
+    } catch (e) { showError(t("rotSetFail", e.message)); }
+  };
+  for (const tabs of [$("layerTabs"), $("layerTabsBottom")]) {
+    tabs.innerHTML = "";
+    for (let i = 0; i < info.layers; i++) {
+      const b = document.createElement("button");
+      b.textContent = t("layer", i + 1);
+      if (i === curLayer) b.className = "active";
+      b.onclick = () => { curLayer = i; render(); };
+      tabs.appendChild(b);
+    }
+  }
+  const ed = $("editor");
+  let html = "";
+  html += `<div class="dev"><h3>${t("bodyKeys")}</h3><table>
+    <tr>${actionRow("b0", () => bodyModel[curLayer][0], "BtnA")}</tr></table></div>`;
+
+  const connectedUids = new Set();
+  for (const c of connected) {
+    const name = TYPE_NAMES[c.type];
+    if (!name) continue;
+    const busName = "Chain（GPIO 5/6）";
+    if (c.uidHex === zeroUid) {
+      html += `<div class="dev"><h3>${name} <span class="pos">${busName}${t("posNth", c.pos + 1)}${t("uidUnreadable")}</span></h3></div>`;
+      continue;
+    }
+    connectedUids.add(c.uidHex);
+    const u = findUnit(c.uidHex);
+    if (!u) continue;
+    const ori = [0x0004, 0x000D, 0x000E].includes(c.type) ? orientSel(u) : "";
+    const rol = c.type === 0x0002 ? roleSel(u) : "";
+    const jm = c.type === 0x0004 ? joyModeSel(u) : "";
+    html += `<div class="dev"><h3>${name} <span class="tag">${uidTag(c.uidHex)}</span> <span class="pos">${busName}${t("posNth", c.pos + 1)}</span>${ori}${rol}${jm}</h3><table>`;
+    for (const [ev, evName] of evList(c.type)) {
+      html += `<tr>${actionRow(c.uidHex + ":" + ev, () => u.actions[curLayer][ev], evName)}</tr>`;
+    }
+    html += "</table></div>";
+  }
+  for (const u of unitModel) {
+    if (!u.used || connectedUids.has(u.uidHex)) continue;
+    const name = TYPE_NAMES[u.type] || t("unknownType");
+    const ori2 = [0x0004, 0x000D, 0x000E].includes(u.type) ? orientSel(u) : "";
+    const rol2 = u.type === 0x0002 ? roleSel(u) : "";
+    const jm2 = u.type === 0x0004 ? joyModeSel(u) : "";
+    html += `<div class="dev offline"><h3>${name} <span class="tag">${uidTag(u.uidHex)}</span> <span class="pos">${t("offline")}</span>${ori2}${rol2}${jm2}</h3><table>`;
+    for (const [ev, evName] of evList(u.type)) {
+      html += `<tr>${actionRow(u.uidHex + ":" + ev, () => u.actions[curLayer][ev], evName)}</tr>`;
+    }
+    html += "</table></div>";
+  }
+  ed.innerHTML = html;
+  ed.querySelectorAll("select[data-orient]").forEach((el) => {
+    el.addEventListener("change", async () => {
+      const u = findUnit(el.dataset.orient);
+      if (!u) return;
+      u.flags = (u.flags & ~3) | (Number(el.value) / 90);
+      // Live-preview the orientation on the hardware (not saved;
+      // Write commits it, re-reading the page restores the device).
+      if (hidDevice) {
+        try {
+          await rpc(req32(CMD.ORIENT, (x) => {
+            for (let i = 0; i < 12; i++) x[1 + i] = parseInt(u.uidHex.slice(i * 2, i * 2 + 2), 16);
+            x[13] = Number(el.value) / 90;
+          }));
+        } catch (e) { showError(t("logOrientFail", e.message)); }
+      }
+    });
+  });
+  ed.querySelectorAll("select[data-role]").forEach((el) => {
+    el.addEventListener("change", () => {
+      const u = findUnit(el.dataset.role);
+      if (!u) return;
+      const role = Number(el.value);
+      if (role !== 0) {
+        for (const o of unitModel) {
+          if (o !== u && ((o.flags >> 3) & 3) === role) o.flags &= ~(3 << 3);  // 同じ役割は1台だけ
+        }
+      }
+      u.flags = (u.flags & ~(3 << 3)) | (role << 3);
+      ed.querySelectorAll("select[data-role]").forEach((s) => {
+        const o = findUnit(s.dataset.role);
+        if (o) s.value = String((o.flags >> 3) & 3);
+      });
+    });
+  });
+  ed.querySelectorAll("select[data-joymode]").forEach((el) => {
+    el.addEventListener("change", () => {
+      const u = findUnit(el.dataset.joymode);
+      if (!u) return;
+      u.flags = Number(el.value) ? (u.flags | MOUSE_BITS[curLayer]) : (u.flags & ~MOUSE_BITS[curLayer]);
+    });
+  });
+  ed.querySelectorAll("select[data-row], input[data-row]").forEach((el) => {
+    el.addEventListener("change", () => {
+      const rowKey = el.dataset.row;
+      let a;
+      if (rowKey === "b0") a = bodyModel[curLayer][0];
+      else {
+        const [uidHex, ev] = rowKey.split(":");
+        a = findUnit(uidHex).actions[curLayer][Number(ev)];
+      }
+      if (el.dataset.f === "type") {
+        a.type = Number(el.value);
+        if (a.type === 1 && !KEYS.some(([v]) => v === a.code)) a.code = 0x04;
+        if (a.type === 2 && !consumers().some(([v]) => v === a.code)) a.code = 0x00E9;
+        if ((a.type === 3 || a.type === 4) && a.code > 3) a.code = 0;
+        if (a.type === 6 && !mouseClicks().some(([v]) => v === a.code)) a.code = 1;
+        if (a.type === 7 && !mouseWheels().some(([v]) => v === a.code)) a.code = 1;
+        render();
+      } else if (el.dataset.f === "code") {
+        a.code = Number(el.value);
+      } else if (el.dataset.mod) {
+        const bit = Number(el.dataset.mod);
+        a.mods = el.checked ? (a.mods | bit) : (a.mods & ~bit);
+      }
+    });
+  });
+}
+
+// ---- buttons ----
+$("btnConnect").onclick = async () => {
+  try {
+    const devs = await navigator.hid.requestDevice({ filters: [{ usagePage: 0xFF00 }] });
+    if (!devs.length) return;
+    hidDevice = devs[0];
+    if (!hidDevice.opened) await hidDevice.open();
+    hidDevice.addEventListener("inputreport", onInputReport);
+    log(t("logConnected", hidDevice.productName || ""));
+    // Identify the device by asking it (INFO), not by name: WebHID
+    // reports every ESP32/TinyUSB HID device as "TinyUSB HID", so a
+    // productName check cannot tell an Atomirpad from a DualKey.
+    // The fingerprint is the config size (1568) + the board code.
+    const ir = await rpc(req32(CMD.INFO));
+    const csz = ir[6] | (ir[7] << 8);
+    log(t("logFingerprint", ir[1], csz, ir[10]));
+    if (ir[1] !== 2 || csz !== 1568 || (ir[10] !== 1 && ir[10] !== 2 && ir[10] !== 3)) {
+      log(t("notAtoms", csz));
+      try { await hidDevice.close(); } catch (e) {}
+      hidDevice = null;
+      return;
+    }
+    $("connStatus").textContent = t("connectedTo", hidDevice.productName || "Atomirpad");
+    $("btnRead").disabled = false;
+    $("btnWrite").disabled = false;
+    $("btnDefaults").disabled = false;
+    await fetchAll();
+  } catch (e) {
+    showError(t("logConnErr", e.message));
+  }
+};
+$("btnRead").onclick = async () => { try { await fetchAll(); clearError(); } catch (e) { showError(t("logReadErr", e.message)); } };
+$("btnWrite").onclick = async () => { try { await writeAll(); clearError(); } catch (e) { showError(t("logWriteErr", e.message)); } };
+function buildDefaultsModel() {
+  cycleLimitModel = 4;
+  faceModeModel = 0;
+  ledModel = { devIdle: 6, devPress: 40, bodyBri: 128, bodyRot: 0 };
+  layerNames = ["", "", "", ""];
+  bodyModel = [];
+  for (let l = 0; l < info.layers; l++) {
+    bodyModel.push([factoryAction(l, 0, 0, 0)]);
+  }
+  unitModel = [];
+  let keyCount = 0;
+  for (const c of connected) {
+    const kind = KIND_OF[c.type] ?? 9;
+    let sub = 0;
+    if (c.type === 0x0003) { sub = keyCount; keyCount++; }
+    const actions = [];
+    for (let l = 0; l < info.layers; l++) {
+      const row = [];
+      for (let ev = 0; ev < 5; ev++) row.push(factoryAction(l, kind, sub, ev));
+      actions.push(row);
+    }
+    unitModel.push({ uidHex: c.uidHex, type: c.type, used: 1, flags: 0, actions });
+  }
+}
+
+$("btnDefaults").onclick = () => {
+  // Page-only reset: replace the editor model with the factory defaults.
+  // The device itself is not touched until "Write to device" is pressed.
+  if (!confirm(t("defaultsConfirm"))) return;
+  buildDefaultsModel();
+  render();
+  sendPreview(7);
+  log(t("defaultsLoaded"));
+};
+
+document.querySelectorAll(".layerSetBtn").forEach((b) => {
+  b.onclick = async () => {
+    if (!hidDevice) return;
+    try {
+      await rpc(req32(CMD.SET_LAYER, (x) => { x[1] = Number(b.dataset.l); }));
+      await refreshLayerStatus();
+    } catch (e) { showError(t("layerSetFail", e.message)); }
+  };
+});
+
+$("cycleLimitSel").addEventListener("change", () => { cycleLimitModel = Number($("cycleLimitSel").value); });
+
+// ---- language ----
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.title = t("title");
+  $("titleText").textContent = t("title");
+  $("subText").textContent = t("sub");
+  $("nohid").innerHTML = t("nohid");
+  $("btnConnect").textContent = t("connect");
+  $("btnRead").textContent = t("read");
+  $("btnWrite").textContent = t("write");
+  $("btnDefaults").textContent = t("defaults");
+  $("connStatus").textContent = hidDevice ? t("connectedTo", hidDevice.productName || "Atomirpad") : t("notConnected");
+  $("ledTitle").textContent = t("ledBrightness");
+  $("layerSetLabel").textContent = t("layerSetLabel");
+  $("ledDevIdleL").textContent = t("unitIdle");
+  $("ledDevPressL").textContent = t("unitPress");
+  $("ledBodyBriL").textContent = t("bodyBriScreen");
+  $("bodyBriNote").textContent = t("bodyBriNote");
+  $("bodyRotL").textContent = t("bodyRotL");
+  $("bodyRotNote").textContent = t("bodyRotNote");
+  $("faceModeL").textContent = t("faceModeL");
+  $("faceModeNote").textContent = t("faceModeNote");
+  const fo = $("faceModeSel").options;
+  fo[0].textContent = t("faceOff"); fo[1].textContent = t("faceIdle"); fo[2].textContent = t("facePlus"); fo[3].textContent = t("faceAlways");
+  $("nameTitle").textContent = t("nameTitle");
+  $("nameNote").textContent = t("nameNote");
+  $("dispRgbL").textContent = t("dispRgbL");
+  $("dispMonoL").textContent = t("dispMonoL");
+  $("grotL").textContent = t("globalOrient");
+  $("grotNote").textContent = t("grotNote");
+  $("previewNote").textContent = t("previewNote");
+  $("cycleLimitLabel").textContent = t("cycleLimitLabel");
+  $("noteText").innerHTML = t("noteHtml");
+  $("uidToggleLabel").textContent = t("uidToggle");
+  $("logTitle").textContent = t("logTitle");
+  $("langSel").value = lang;
+  if (info) { refreshLayerStatus(); render(); }
+}
+$("langSel").addEventListener("change", () => {
+  lang = $("langSel").value;
+  try { localStorage.setItem("a3kLang", lang); } catch (e) {}
+  applyLang();
+});
+// Pre-connection preview: show the settings layout with factory
+// defaults (body starts with class "preview": panels dimmed, but
+// the dropdowns stay openable so visitors can browse what can be
+// assigned). The chain below is a sample -- one of each unit type
+// with factory-default assignments, as a reference for adding
+// units. Connecting replaces it with the real chain.
+info = { proto: 2, fw: "", layers: 4, maxUnits: 16, cfgSize: 1568, userConfigured: 0, board: 0 };
+connected = [
+  { bus: 0, pos: 0, type: 0x0003, uidHex: "000000000000000000000001" },  // Chain Key
+  { bus: 0, pos: 1, type: 0x0001, uidHex: "000000000000000000000002" },  // Chain Encoder
+  { bus: 0, pos: 2, type: 0x0004, uidHex: "000000000000000000000003" },  // Chain Joystick
+  { bus: 0, pos: 3, type: 0x0002, uidHex: "000000000000000000000004" },  // Chain Angle
+  { bus: 0, pos: 4, type: 0x000E, uidHex: "000000000000000000000005" },  // Chain RGB
+  { bus: 0, pos: 5, type: 0x000D, uidHex: "000000000000000000000006" },  // Chain Mono
+];
+buildDefaultsModel();
+applyLang();
+
+if (!("hid" in navigator)) $("nohid").style.display = "block";
+
+// UID tag visibility (for screenshots / articles). Default: shown.
+const uidToggle = $("uidToggle");
+const applyUidVisibility = () => {
+  document.body.classList.toggle("hide-uid", !uidToggle.checked);
+  try { localStorage.setItem("a3kShowUid", uidToggle.checked ? "1" : "0"); } catch (e) {}
+};
+try {
+  if (localStorage.getItem("a3kShowUid") === "0") uidToggle.checked = false;
+} catch (e) {}
+uidToggle.addEventListener("change", applyUidVisibility);
+applyUidVisibility();
+</script>
+</body>
+</html>
