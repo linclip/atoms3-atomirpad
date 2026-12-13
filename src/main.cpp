@@ -1,4 +1,4 @@
-// Atomirpad v0.5.2 - layers + NVS config + WebHID page + Chain RGB/Mono displays
+// Atomirpad v0.5.3 - layers + NVS config + WebHID page + Chain RGB/Mono displays
 //
 // ATOMS3 / ATOMS3 Lite + Atomic ToChain Base as a configurable
 // USB keyboard for Chain units. One binary for both boards: the
@@ -1767,7 +1767,7 @@ static void handleVendorReport(const uint8_t *req)
             resp[6] = sz & 0xFF;
             resp[7] = sz >> 8;
             resp[8] = g_cfg.userConfigured;
-            resp[9] = 2;  // fw patch level (v0.5.2)
+            resp[9] = 3;  // fw patch level (v0.5.3)
             resp[10] = (uint8_t)g_boardCode;
             break;
         }
@@ -2298,7 +2298,7 @@ void setup()
     delay(1500);
 
     Serial.println();
-    Serial.println("=== Atomirpad v0.5.2 (layers + config + RGB/Mono) ===");
+    Serial.println("=== Atomirpad v0.5.3 (layers + config + RGB/Mono) ===");
     Serial.printf("Board: %s (code %d)\n",
                   g_isLite ? "ATOMS3 Lite" : (g_isS3R ? "ATOMS3R" : "ATOMS3"), g_boardCode);
     Serial.println("Chain bus: TX=G5 RX=G6 (via ToChain Base)");
