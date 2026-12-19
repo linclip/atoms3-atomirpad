@@ -1,4 +1,4 @@
-// Atomirpad v0.5.3 - layers + NVS config + WebHID page + Chain RGB/Mono displays
+// Atomirpad v0.5.4 - layers + NVS config + WebHID page + Chain RGB/Mono displays
 //
 // ATOMS3 / ATOMS3 Lite + Atomic ToChain Base as a configurable
 // USB keyboard for Chain units. One binary for both boards: the
@@ -678,7 +678,8 @@ struct DevState {
     int unitIdx = -1;  // index into g_cfg.units, -1 = unregistered
     int keyOrder = -1;  // order among Chain Keys (for C, D, E...)
     bool btnPressed = false;
-    int joyDir = 0;
+    int joyDirX = 0;  // active Joystick X direction event (3=left, 4=right, 0=none)
+    int joyDirY = 0;  // active Joystick Y direction event (1=up, 2=down, 0=none)
     int joyRot = 0;     // resolved orientation for a Joystick (0/90/180/270)
     bool mouseHeld = false;  // this Joystick is holding the left mouse button
     unsigned long mouseRelMs = 0;  // mouse mode: click release pending (grace timer)
@@ -1468,14 +1469,11 @@ static void pollJoystick(int devIdx)
         // Face gaze input, in screen terms (+x right, +y down).
         g_faceJoyX = (int)x * JOY_X_SIGN;
         g_faceJoyY = JOY_UP_IS_NEGATIVE ? (int)y : -(int)y;
-        // 8x8 face gaze: dominant axis, while tilted past ~40%.
-        if (abs(g_faceJoyX) >= abs(g_faceJoyY) && abs(g_faceJoyX) > 50) {
-            g_inputGazeX = (g_faceJoyX > 0) ? 1 : -1;
-            g_inputGazeY = 0;
-            g_inputGazeUntilMs = millis() + 300;
-        } else if (abs(g_faceJoyY) > 50) {
-            g_inputGazeX = 0;
-            g_inputGazeY = (g_faceJoyY > 0) ? 1 : -1;
+        // 8x8 face gaze: axes judged independently, so a diagonal
+        // tilt aims the eyes diagonally, while tilted past ~40%.
+        if (abs(g_faceJoyX) > 50 || abs(g_faceJoyY) > 50) {
+            g_inputGazeX = (abs(g_faceJoyX) > 50) ? ((g_faceJoyX > 0) ? 1 : -1) : 0;
+            g_inputGazeY = (abs(g_faceJoyY) > 50) ? ((g_faceJoyY > 0) ? 1 : -1) : 0;
             g_inputGazeUntilMs = millis() + 300;
         }
         if ((abs(x) > 30 || abs(y) > 30) && millis() - g_lastJoyLogMs > 300) {
@@ -1513,25 +1511,30 @@ static void pollJoystick(int devIdx)
                 }
             }
         } else {
-            int dir = 0;
+            // X and Y axes are judged independently, so a diagonal
+            // tilt presses both directions at once (e.g. W+D for
+            // diagonal movement in games). Config events for
+            // directions are 1..4 (up/down/left/right).
             int ex = (int)x * JOY_X_SIGN;
-            if (abs(ex) >= abs((int)y)) {
-                if (ex >= JOY_THRESHOLD) dir = 4;
-                else if (ex <= -JOY_THRESHOLD) dir = 3;
-            } else {
-                bool up = JOY_UP_IS_NEGATIVE ? (y <= -JOY_THRESHOLD) : (y >= JOY_THRESHOLD);
-                bool down = JOY_UP_IS_NEGATIVE ? (y >= JOY_THRESHOLD) : (y <= -JOY_THRESHOLD);
-                if (up) dir = 1;
-                else if (down) dir = 2;
-            }
-            if (dir != dev.joyDir) {
-                // config events for directions are 1..4 in the same order
-                if (dev.joyDir != 0) releaseSource(chainSource(devIdx, dev.joyDir));
-                if (dir != 0) {
-                    pressAction(chainSource(devIdx, dir), resolveDevAction(dev, dir), 0, false);
-                    Serial.printf("[Chain] Joystick id=%d dir=%d\n", dev.id, dir);
-                }
-                dev.joyDir = dir;
+            int dirX = 0, dirY = 0;
+            if (ex >= JOY_THRESHOLD) dirX = 4;
+            else if (ex <= -JOY_THRESHOLD) dirX = 3;
+            bool up = JOY_UP_IS_NEGATIVE ? (y <= -JOY_THRESHOLD) : (y >= JOY_THRESHOLD);
+            bool down = JOY_UP_IS_NEGATIVE ? (y >= JOY_THRESHOLD) : (y <= -JOY_THRESHOLD);
+            if (up) dirY = 1;
+            else if (down) dirY = 2;
+            if (dirX != dev.joyDirX || dirY != dev.joyDirY) {
+                if (dev.joyDirX != 0 && dev.joyDirX != dirX)
+                    releaseSource(chainSource(devIdx, dev.joyDirX));
+                if (dev.joyDirY != 0 && dev.joyDirY != dirY)
+                    releaseSource(chainSource(devIdx, dev.joyDirY));
+                if (dirX != 0 && dirX != dev.joyDirX)
+                    pressAction(chainSource(devIdx, dirX), resolveDevAction(dev, dirX), 0, false);
+                if (dirY != 0 && dirY != dev.joyDirY)
+                    pressAction(chainSource(devIdx, dirY), resolveDevAction(dev, dirY), 0, false);
+                Serial.printf("[Chain] Joystick id=%d dirX=%d dirY=%d\n", dev.id, dirX, dirY);
+                dev.joyDirX = dirX;
+                dev.joyDirY = dirY;
             }
         }
     }
@@ -1767,7 +1770,7 @@ static void handleVendorReport(const uint8_t *req)
             resp[6] = sz & 0xFF;
             resp[7] = sz >> 8;
             resp[8] = g_cfg.userConfigured;
-            resp[9] = 3;  // fw patch level (v0.5.3)
+            resp[9] = 4;  // fw patch level (v0.5.4)
             resp[10] = (uint8_t)g_boardCode;
             break;
         }
@@ -2298,7 +2301,7 @@ void setup()
     delay(1500);
 
     Serial.println();
-    Serial.println("=== Atomirpad v0.5.3 (layers + config + RGB/Mono) ===");
+    Serial.println("=== Atomirpad v0.5.4 (layers + config + RGB/Mono) ===");
     Serial.printf("Board: %s (code %d)\n",
                   g_isLite ? "ATOMS3 Lite" : (g_isS3R ? "ATOMS3R" : "ATOMS3"), g_boardCode);
     Serial.println("Chain bus: TX=G5 RX=G6 (via ToChain Base)");
