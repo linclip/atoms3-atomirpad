@@ -14,6 +14,7 @@ An ATOMS3 on its own has just one button, which is not much of a macropad. Atomi
 - Assignable actions: ordinary keys (with modifier combinations), media keys, mouse (click-and-hold for dragging, wheel), layer actions, and whole-setup rotation
 - Chain Encoder push detects double-click, assignable separately from the single push
 - Chain Joystick can switch to mouse-move mode per layer (tilt moves the pointer, push is the left click)
+- Tilting the Chain Joystick diagonally fires both assigned directions at once (for diagonal movement with WASD or arrow keys); the face's gaze also looks diagonally
 - Chain Angle can take a role: brightness master dimmer or layer select knob
 - Modules are identified by their hardware UID, so assignments follow a module wherever it is plugged in (up to 16 modules)
 - Display modules (Chain RGB / Chain Mono) show the layer number and an 8×8 face in the layer colour
