@@ -36,7 +36,7 @@ The standard placement is the body with the **USB connector on the left**. The b
 
 ## Installation
 
-Flash it with M5Burner: search for "Atomirpad" in the firmware list. The same firmware runs on the ATOMS3, ATOMS3 Lite and ATOMS3R (the board is detected at startup); the ATOMS3R is not yet verified on real hardware. Note that writing with M5Burner resets the stored settings; updating with PlatformIO keeps them.
+Flash it with M5Burner: search for "Atomirpad" in the firmware list. The same firmware runs on the ATOMS3, ATOMS3 Lite and ATOMS3R (the board is detected at startup). Note that writing with M5Burner resets the stored settings; updating with PlatformIO keeps them.
 
 From a development environment, build and flash it as a PlatformIO project (see platformio.ini; the `atoms3` environment covers all three boards).
 
@@ -64,7 +64,7 @@ Holding BtnA for 2 seconds re-scans the chain (for modules plugged in after boot
 
 ## Notes
 
-- The ATOMS3R and Chain Mono support is implemented but not yet verified on real hardware. The ATOMS3R runs the same binary as the ATOMS3 / Lite, with the board differences absorbed by M5Unified.
+- Chain Mono support is implemented but not yet verified on real hardware. The ATOMS3R runs the same binary as the ATOMS3 / Lite, with the board differences absorbed by M5Unified (verified on real hardware).
 - Unit Puzzle is not supported.
 - Symbol keys are sent as US-layout codes, so what they type follows the host PC's keyboard layout setting.
 - Display brightness and whole-setup orientation apply and save immediately from the config page; other settings are saved with the "Write to device" button (orientation and brightness changes preview live before writing).
